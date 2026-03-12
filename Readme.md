@@ -1,101 +1,85 @@
-## Cancer Stage Prediction – Run Guide
+1. Project structure
+Backend/ – Python training + FastAPI API
+frontend/ – React + Vite UI
+2. Prerequisites
+Python 3.14 (your current install)
+Node.js + npm
+NVIDIA GPU is optional (you’re currently using CPU)
+3. Backend setup (one‑time)
+Open PowerShell.
+Go to backend:
+cd "C:\Users\sidde\OneDrive\Desktop\cancer po2\Cancer-detection\Backend"
+Create and activate virtualenv:
+python -m venv .venv
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+Install dependencies:
+pip install -r requirements.txt
+Install CPU PyTorch (if needed):
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+4. Training the model
+From the activated backend venv:
 
-This project has two parts:
-- **Backend**: Python (PyTorch + FastAPI) for training and serving the model.
-- **Frontend**: React (Vite + Tailwind) UI for uploading images and viewing predictions + Grad‑CAM heatmaps.
+cd "C:\Users\sidde\OneDrive\Desktop\cancer po2\Cancer-detection\Backend"
+# Example: 1 epoch (quick test)
+python main.py --mode train --data_dir "C:\Users\sidde\OneDrive\Desktop\cancer po2\Cancer-detection" --num_epochs 1
+# Example: more epochs, EfficientNet backbone
+python main.py --mode train --data_dir "C:\Users\sidde\OneDrive\Desktop\cancer po2\Cancer-detection" --backbone efficientnet --num_epochs 10
+Training creates a run folder like results\run_YYYYMMDD_HHMMSS\.
+The best checkpoint is at results\run_...\checkpoints\best_model.pth.
+5. Prepare model for API
+After a training run finishes:
 
-Follow these steps in order.
+cd "C:\Users\sidde\OneDrive\Desktop\cancer po2\Cancer-detection\Backend"
+mkdir models -Force
+copy ".\results\run_YYYYMMDD_HHMMSS\checkpoints\best_model.pth" ".\models\best_model.pth" /Y
+(Replace run_YYYYMMDD_HHMMSS with your latest run folder.)
 
-### 1. Backend setup and training
+The API automatically loads models\best_model.pth.
 
-1. **Open a terminal in the backend folder**
-   ```bash
-   cd "c:\Users\prava\python\mini project\Backend"
-   ```
+6. Run the backend API (FastAPI)
+cd "C:\Users\sidde\OneDrive\Desktop\cancer po2\Cancer-detection\Backend"
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+python api.py
+FastAPI listens on http://localhost:8000.
+Keep this terminal window open.
+7. Frontend setup & dev server
+Open another PowerShell window.
+Go to frontend:
+cd "C:\Users\sidde\OneDrive\Desktop\cancer po2\Cancer-detection\frontend"
+First time only, install deps:
+npm install
+Start dev server:
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+npm run dev
+Open the shown URL (usually http://localhost:5173) in your browser.
+8. Using the web app
+Ensure backend is running (Application startup complete. in its terminal).
+Open the frontend URL.
+Check System status → Backend API shows Online.
+Steps:
+Click the upload area and select a histopathology image (PNG/JPG).
+Click Run prediction.
+View:
+Predicted stage + probabilities.
+Predicted progression risk + probabilities.
+Grad‑CAM heatmap overlay.
+9. Running from VS Code
+Open folder Cancer-detection in VS Code.
 
-2. **(Optional) Create and activate a virtual environment**
-   ```bash
-   python -m venv venv
-   venv\Scripts\activate
-   ```
+Use Terminal → New Terminal:
 
-3. **Install Python dependencies**
-   ```bash
-   pip install -r requirements.txt
-   ```
+Terminal 1 (backend):
 
-4. **Place the dataset**
-   - Put your BreakHis‑style dataset under:
-     ```text
-     Backend/data/dataset_cancer_v1/dataset_cancer_v1/classificacao_multiclasse/400X/<class_name>/*.png
-     ```
-   - You will pass `Backend/data` as `--data_dir` when training.
+cd Backend
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+python api.py
+Terminal 2 (frontend):
 
-5. **Train the model (one‑time, or when you want to retrain)**
-   ```bash
-   python main.py ^
-     --mode train ^
-     --data_dir "c:\Users\prava\python\mini project\Backend\data" ^
-     --magnification 400X ^
-     --batch_size 32 ^
-     --num_epochs 50 ^
-     --results_dir "results"
-   ```
-   - This creates a timestamped `results/run_.../checkpoints` folder with `best_model.pth`.
+cd frontend
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+npm run dev
+Open the frontend URL and use the app as above.
 
-6. **Prepare the model for the API**
-   - Copy your best checkpoint into `Backend/models/best_model.pth`:
-     ```bash
-     copy "results\run_YYYYMMDD_HHMMSS\checkpoints\best_model.pth" "models\best_model.pth"
-     ```
-   - Or set an explicit path via the `MODEL_CHECKPOINT_PATH` environment variable.
-
-7. **Start the backend API server**
-   ```bash
-   # still inside Backend, with venv active
-   set MODEL_CHECKPOINT_PATH=C:\Users\prava\python\mini project\Backend\models\best_model.pth
-   uvicorn api:app --host 0.0.0.0 --port 8000 --reload
-   ```
-   - Check it in a browser: open `http://localhost:8000/health` and confirm `"status": "ok"`.
-
-### 2. Frontend (React) setup
-
-1. **Open another terminal in the frontend folder**
-   ```bash
-   cd "c:\Users\prava\python\mini project\frontend"
-   ```
-
-2. **Install Node dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Configure the backend URL**
-   ```bash
-   copy .env.example .env
-   ```
-   - Open `.env` and make sure:
-     ```text
-     VITE_API_BASE_URL=http://localhost:8000
-     ```
-
-4. **Run the React dev server**
-   ```bash
-   npm run dev
-   ```
-   - Open the URL shown in the terminal (e.g. `http://localhost:5173`).
-
-### 3. Using the full system
-
-1. Make sure the **backend** (FastAPI with Uvicorn) is running.
-2. Open the **frontend** in your browser.
-3. In the UI:
-   - Upload a histopathology image (PNG/JPG).
-   - Click **“Run prediction”**.
-4. The app will:
-   - Send the image to the backend.
-   - Backend runs the trained model and Grad‑CAM.
-   - Frontend displays:
-     - Predicted **cancer stage**.
-     - Predicted **progression risk**.
-     - **Grad‑CAM heatmap** highlighting important tumor regions.
