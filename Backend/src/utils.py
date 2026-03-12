@@ -69,7 +69,11 @@ def load_checkpoint(checkpoint_path: str) -> Dict:
     if not os.path.exists(checkpoint_path):
         raise FileNotFoundError(f"Checkpoint not found: {checkpoint_path}")
     
-    checkpoint = torch.load(checkpoint_path, map_location='cpu')
+    # PyTorch 2.6+ defaults to weights_only=True, which breaks loading
+    # checkpoints that contain non-weight objects (like numpy arrays).
+    # This project saves full state dicts that we trust, so we explicitly
+    # set weights_only=False for compatibility.
+    checkpoint = torch.load(checkpoint_path, map_location='cpu', weights_only=False)
     return checkpoint
 
 

@@ -113,8 +113,8 @@ class GradCAM:
         cam = torch.sum(weights * activations, dim=1, keepdim=True)
         cam = F.relu(cam)
         
-        # Normalize
-        cam = cam.squeeze().cpu().numpy()
+        # Normalize (detach before converting to numpy to avoid autograd error)
+        cam = cam.squeeze().detach().cpu().numpy()
         cam = (cam - cam.min()) / (cam.max() - cam.min() + 1e-8)
         
         return cam

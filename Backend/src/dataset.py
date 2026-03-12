@@ -38,14 +38,33 @@ class HistopathologyDataset(Dataset):
         self.magnification = magnification
         self.transform = transform
         
-        # Path to the specific magnification folder
-        self.mag_path = os.path.join(
-            data_dir, 
-            "dataset_cancer_v1", 
-            "dataset_cancer_v1", 
-            "classificacao_multiclasse",
-            magnification
-        )
+        # Resolve the path to the specific magnification folder.
+        # Support both of these common layouts:
+        #   1) <data_dir>/dataset_cancer_v1/dataset_cancer_v1/classificacao_multiclasse/400X
+        #   2) <data_dir>/dataset_cancer_v1/classificacao_multiclasse/400X
+        candidate_roots = [
+            os.path.join(data_dir, "dataset_cancer_v1", "dataset_cancer_v1"),
+            os.path.join(data_dir, "dataset_cancer_v1"),
+        ]
+        mag_path = None
+        for root in candidate_roots:
+            candidate = os.path.join(root, "classificacao_multiclasse", magnification)
+            if os.path.exists(candidate):
+                mag_path = candidate
+                break
+        
+        # Fallback to the original double-nested structure if nothing matched;
+        # this keeps behavior consistent for the original layout.
+        if mag_path is None:
+            mag_path = os.path.join(
+                data_dir,
+                "dataset_cancer_v1",
+                "dataset_cancer_v1",
+                "classificacao_multiclasse",
+                magnification
+            )
+        
+        self.mag_path = mag_path
         
         # Define class mapping to cancer stages
         # Mapping BreakHis classes to cancer stages (0-4)
